@@ -5,8 +5,10 @@ contract ErrorsDemo {
 
     uint256 public balance;
     error InsufficientBalance(uint256 requsted, uint256 available);
+    error ZeroAmount();
 
     function deposit(uint256 amount) public {
+        if(amount ==0) revert ZeroAmount();
         balance += amount;
     }
 

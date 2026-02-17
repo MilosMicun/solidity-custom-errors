@@ -17,6 +17,11 @@ describe("ErrorsDemo", function () {
 
                  });
 
+                    it("deposit reverts on zero amount", async function () {
+                           await expect(contract.deposit(0))
+                           .to.be.revertedWithCustomError(contract, "ZeroAmount");
+                 });
+
                  it("withdraw reverts with InsufficientBalance when amount > balance", async function () {
 
                             await expect(contract.withdraw(1)).to.be.revertedWithCustomError(contract, "InsufficientBalance");
