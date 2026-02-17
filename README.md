@@ -36,10 +36,24 @@ Persistent storage representing protocol state.
 
 ---
 
-### Custom Error
+### Invariants
+
+The contract enforces the following protocol safety invariants:
+
+- balance can only decrease when `amount <= balance`
+- deposit amount must be greater than zero
+- invalid state transitions must revert atomically
+- storage must never enter an invalid state
+
+These invariants protect protocol correctness and global state integrity.
+
+---
+
+### Custom Errors
 
 ```solidity
 error InsufficientBalance(uint256 requested, uint256 available);
+error ZeroAmount();
 When triggered, the EVM returns:
 
 arduino
@@ -57,8 +71,17 @@ State Transitions
 deposit(uint256 amount)
 solidity
 Copy code
-balance += amount;
-Effects:
+function deposit(uint256 amount) public {
+    if (amount == 0) revert ZeroAmount();
+    balance += amount;
+}
+Execution flow:
+
+CHECK → reject zero amount
+
+EFFECT → update storage
+
+EVM operations:
 
 SLOAD (read storage)
 
@@ -66,18 +89,22 @@ ADD
 
 SSTORE (write storage)
 
-Valid state transition.
-
 withdraw(uint256 amount)
-Protected state transition:
-
 solidity
 Copy code
-if (amount > balance) {
-    revert InsufficientBalance(amount, balance);
-}
+function withdraw(uint256 amount) public {
+    if (amount > balance) {
+        revert InsufficientBalance(amount, balance);
+    }
 
-balance -= amount;
+    balance -= amount;
+}
+Execution flow:
+
+CHECK → validate invariant
+
+EFFECT → update storage
+
 Invariant enforced:
 
 nginx
@@ -122,6 +149,8 @@ Tests verify protocol safety:
 
 deposit correctly updates storage
 
+deposit reverts on zero amount
+
 withdraw reverts when invariant violated
 
 withdraw succeeds when valid
@@ -152,4 +181,4 @@ ethers.js
 chai
 
 Author
-Protocol engineering learning path — from EVM fundamentals to production-grade smart contracts.
+Protocol engineering learning path — building from EVM fundamentals to production-grade smart contracts.
